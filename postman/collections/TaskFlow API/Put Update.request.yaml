@@ -22,15 +22,27 @@ scripts:
 
       \r
 
-      pm.test(\"Task was updated\", function () {\r
-
-      \    const body = pm.response.json();\r
+      const body = pm.response.json();\r
 
       \r
 
-      \    pm.expect(body).to.have.property(\"id\");\r
+      pm.test(\"Task has an ID\", function () {\r
+
+      \    pm.expect(body.id).to.exist;\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Task title is correct\", function () {\r
 
       \    pm.expect(body.title).to.eql(\"Task updated with Postman\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Task completed is true\", function () {\r
 
       \    pm.expect(body.completed).to.eql(true);\r
 

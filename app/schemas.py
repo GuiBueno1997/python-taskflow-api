@@ -28,3 +28,21 @@ class TaskResponse(BaseModel):
     completed: bool
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# Schema for creating a user
+class UserCreate(BaseModel):
+    username: str
+    password: str
+
+    model_config = ConfigDict(extra="forbid")
+
+
+# Schema for returning a user
+class UserResponse(BaseModel):
+    id: int
+    username: str
+    is_active: bool
+
+    model_config = ConfigDict(from_attributes=True)
+

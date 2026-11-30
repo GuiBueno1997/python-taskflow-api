@@ -4,4 +4,48 @@ method: PATCH
 body:
   type: json
   content: "{\r\n    \"completed\": false\r\n}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const body = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Task ID is correct\", function () {\r
+
+      \    pm.expect(body.id).to.eql(Number(pm.environment.get(\"task_id\")));\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Completed was changed to false\", function () {\r
+
+      \    pm.expect(body.completed).to.eql(false);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Title was preserved\", function () {\r
+
+      \    pm.expect(body.title).to.eql(\"Task updated with Postman\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Description was preserved\", function () {\r
+
+      \    pm.expect(body.description).to.eql(\"Test by Postman PUT\");\r
+
+      });"
+    language: text/javascript
 order: 4000

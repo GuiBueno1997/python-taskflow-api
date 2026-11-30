@@ -1,4 +1,24 @@
 $kind: http-request
 url: "{{base_url}}/tasks/{{task_id}}"
 method: DELETE
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Success message is correct\", function () {\r
+
+      \    const body = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(body.message).to.eql(\"Task deleted successfully!\");\r
+
+      });"
+    language: text/javascript
 order: 5000

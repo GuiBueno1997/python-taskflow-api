@@ -5,9 +5,9 @@ body:
   type: json
   content: "{\r
 
-    \    \"title\": \"Testing Postman\",\r
+    \    \"title\": \"Postman Automated Testing\",\r
 
-    \    \"description\": \"Testing automated API tests\",\r
+    \    \"description\": \"Testing PUT, PATCH and DELETE\",\r
 
     \    \"completed\": false\r
 
