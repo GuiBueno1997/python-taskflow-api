@@ -552,3 +552,32 @@ def test_login_with_incorrect_password(client):
 
     assert response.status_code == 401
     assert response.json()["detail"] == "Incorrect username or password"
+
+def test_login_with_nonexistent_user(client):
+    response = client.post(
+        "/token",
+        data={
+            "username": "unknownuser",
+            "password": "secret123"
+        }
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Incorrect username or password"
+
+def test_get_db_closes_session():
+    from unittest.mock import MagicMock, patch
+    from app.database import get_db
+
+    mock_db = MagicMock()
+
+    with patch("app.database.SessionLocal", return_value=mock_db):
+        db_generator = get_db()
+
+        db = next(db_generator)
+
+        assert db is mock_db
+
+        db_generator.close()
+
+        mock_db.close.assert_called_once()
