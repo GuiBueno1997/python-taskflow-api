@@ -581,3 +581,16 @@ def test_get_db_closes_session():
         db_generator.close()
 
         mock_db.close.assert_called_once()
+
+def test_init_db_creates_tables(capsys):
+    from unittest.mock import patch
+    import runpy
+
+    with patch("sqlalchemy.schema.MetaData.create_all") as mock_create_all:
+        runpy.run_module("app.init_db", run_name="__main__")
+
+        mock_create_all.assert_called_once()
+
+        output = capsys.readouterr()
+
+        assert "Database tables created successfully!" in output.out
