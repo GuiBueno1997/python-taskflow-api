@@ -37,13 +37,17 @@ def override_get_db():
 def client():
     Base.metadata.create_all(bind=test_engine)
 
+    original_overrides = app.dependency_overrides.copy()
     app.dependency_overrides[get_db] = override_get_db
 
-    with TestClient(app) as test_client:
-        yield test_client
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(original_overrides)
 
-    app.dependency_overrides.clear()
-    Base.metadata.drop_all(bind=test_engine)
+        Base.metadata.drop_all(bind=test_engine)
 
 # Provide a database session for tests
 @pytest.fixture
@@ -58,13 +62,14 @@ def db_session(client):
 @pytest.fixture
 def authenticated_client(client):
     # Register a test user
-    client.post(
+    register_response = client.post(
         "/register",
         json={
             "username": "testuser",
             "password": "secret123"
         }
     )
+    assert register_response.status_code == 201
 
     # Authenticate the user and obtain an access token
     response = client.post(
@@ -74,6 +79,7 @@ def authenticated_client(client):
             "password": "secret123"
         }
     )
+    assert response.status_code == 200
 
     token = response.json()["access_token"]
 
