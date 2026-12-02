@@ -839,3 +839,22 @@ def test_user_cannot_delete_another_users_task(
 
     assert verification_response.status_code == 200
     assert verification_response.json()["title"] == "Task to protect"
+
+
+def test_create_task_rejects_user_id_from_request(authenticated_client):
+    response = authenticated_client.post(
+        "/tasks",
+        json={
+            "title": "Study Python",
+            "description": "Practice FastAPI",
+            "completed": False,
+            "user_id": 999999
+        }
+    )
+
+    assert response.status_code == 422
+    assert "extra_forbidden" in str(response.json())
+
+    tasks_response = authenticated_client.get("/tasks")
+    assert tasks_response.status_code == 200
+    assert tasks_response.json() == []
