@@ -89,3 +89,27 @@ def authenticated_client(client):
     })
 
     return client
+
+@pytest.fixture
+def second_user_token(authenticated_client):
+    # Register a second test user
+    register_response = authenticated_client.post(
+        "/register",
+        json={
+            "username": "seconduser",
+            "password": "secret456"
+        }
+    )
+    assert register_response.status_code == 201
+
+    # Authenticate the second user
+    login_response = authenticated_client.post(
+        "/token",
+        data={
+            "username": "seconduser",
+            "password": "secret456"
+        }
+    )
+    assert login_response.status_code == 200
+
+    return f"Bearer {login_response.json()['access_token']}"

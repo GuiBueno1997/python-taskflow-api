@@ -595,7 +595,10 @@ def test_init_db_creates_tables(capsys):
 
         assert "Database tables created successfully!" in output.out
 
-def test_users_can_only_list_their_own_tasks(authenticated_client):
+def test_users_can_only_list_their_own_tasks(
+    authenticated_client,
+    second_user_token
+):
     # Save the first user's access token
     first_user_token = authenticated_client.headers["Authorization"]
 
@@ -612,34 +615,12 @@ def test_users_can_only_list_their_own_tasks(authenticated_client):
     assert first_task_response.status_code == 201
     first_task_id = first_task_response.json()["id"]
 
-    # Register a second user
-    register_response = authenticated_client.post(
-        "/register",
-        json={
-            "username": "seconduser",
-            "password": "secret456"
-        }
-    )
-
-    assert register_response.status_code == 201
-
-    # Authenticate the second user
-    login_response = authenticated_client.post(
-        "/token",
-        data={
-            "username": "seconduser",
-            "password": "secret456"
-        }
-    )
-
-    assert login_response.status_code == 200
-
-    second_user_token = f"Bearer {login_response.json()['access_token']}"
-
     # Switch to the second user's token
     authenticated_client.headers.update({
-        "Authorization": second_user_token
-    })
+    "Authorization": second_user_token
+})
+
+
 
     # Create a task for the second user
     second_task_response = authenticated_client.post(
@@ -681,7 +662,10 @@ def test_users_can_only_list_their_own_tasks(authenticated_client):
     assert tasks[0]["id"] == first_task_id
     assert tasks[0]["id"] != second_task_id
 
-def test_user_cannot_access_another_users_task(authenticated_client):
+def test_user_cannot_access_another_users_task(
+    authenticated_client,
+    second_user_token
+):
     # Save the first user's access token
     first_user_token = authenticated_client.headers["Authorization"]
 
@@ -698,34 +682,10 @@ def test_user_cannot_access_another_users_task(authenticated_client):
     assert create_response.status_code == 201
     task_id = create_response.json()["id"]
 
-    # Register a second user
-    register_response = authenticated_client.post(
-        "/register",
-        json={
-            "username": "seconduser",
-            "password": "secret456"
-        }
-    )
-
-    assert register_response.status_code == 201
-
-    # Authenticate the second user
-    login_response = authenticated_client.post(
-        "/token",
-        data={
-            "username": "seconduser",
-            "password": "secret456"
-        }
-    )
-
-    assert login_response.status_code == 200
-
-    second_user_token = f"Bearer {login_response.json()['access_token']}"
-
-    # Switch to the second user's token
+# Switch to the second user's token
     authenticated_client.headers.update({
-        "Authorization": second_user_token
-    })
+    "Authorization": second_user_token
+})
 
     # Try to access the first user's task
     response = authenticated_client.get(f"/tasks/{task_id}")
@@ -735,7 +695,10 @@ def test_user_cannot_access_another_users_task(authenticated_client):
         "detail": "Task not found"
     }
 
-def test_user_cannot_update_another_users_task(authenticated_client):
+def test_user_cannot_update_another_users_task(
+    authenticated_client,
+    second_user_token
+):
     # Save the first user's access token
     first_user_token = authenticated_client.headers["Authorization"]
 
@@ -752,34 +715,10 @@ def test_user_cannot_update_another_users_task(authenticated_client):
     assert create_response.status_code == 201
     task_id = create_response.json()["id"]
 
-    # Register a second user
-    register_response = authenticated_client.post(
-        "/register",
-        json={
-            "username": "seconduser",
-            "password": "secret456"
-        }
-    )
-
-    assert register_response.status_code == 201
-
-    # Authenticate the second user
-    login_response = authenticated_client.post(
-        "/token",
-        data={
-            "username": "seconduser",
-            "password": "secret456"
-        }
-    )
-
-    assert login_response.status_code == 200
-
-    second_user_token = f"Bearer {login_response.json()['access_token']}"
-
-    # Switch to the second user's token
+ # Switch to the second user's token
     authenticated_client.headers.update({
-        "Authorization": second_user_token
-    })
+    "Authorization": second_user_token
+})
 
     # Try to update the first user's task
     response = authenticated_client.put(
@@ -808,7 +747,10 @@ def test_user_cannot_update_another_users_task(authenticated_client):
     assert verification_response.json()["title"] == "Original task"
     assert verification_response.json()["completed"] is False
 
-def test_user_cannot_patch_another_users_task(authenticated_client):
+def test_user_cannot_patch_another_users_task(
+    authenticated_client,
+    second_user_token
+):
     # Save the first user's access token
     first_user_token = authenticated_client.headers["Authorization"]
 
@@ -825,34 +767,10 @@ def test_user_cannot_patch_another_users_task(authenticated_client):
     assert create_response.status_code == 201
     task_id = create_response.json()["id"]
 
-    # Register a second user
-    register_response = authenticated_client.post(
-        "/register",
-        json={
-            "username": "seconduser",
-            "password": "secret456"
-        }
-    )
-
-    assert register_response.status_code == 201
-
-    # Authenticate the second user
-    login_response = authenticated_client.post(
-        "/token",
-        data={
-            "username": "seconduser",
-            "password": "secret456"
-        }
-    )
-
-    assert login_response.status_code == 200
-
-    second_user_token = f"Bearer {login_response.json()['access_token']}"
-
-    # Switch to the second user's token
+# Switch to the second user's token
     authenticated_client.headers.update({
-        "Authorization": second_user_token
-    })
+    "Authorization": second_user_token
+})
 
     # Try to partially update the first user's task
     response = authenticated_client.patch(
@@ -878,7 +796,10 @@ def test_user_cannot_patch_another_users_task(authenticated_client):
     assert verification_response.status_code == 200
     assert verification_response.json()["completed"] is False
 
-def test_user_cannot_delete_another_users_task(authenticated_client):
+def test_user_cannot_delete_another_users_task(
+    authenticated_client,
+    second_user_token
+):
     # Save the first user's access token
     first_user_token = authenticated_client.headers["Authorization"]
 
@@ -895,34 +816,10 @@ def test_user_cannot_delete_another_users_task(authenticated_client):
     assert create_response.status_code == 201
     task_id = create_response.json()["id"]
 
-    # Register a second user
-    register_response = authenticated_client.post(
-        "/register",
-        json={
-            "username": "seconduser",
-            "password": "secret456"
-        }
-    )
-
-    assert register_response.status_code == 201
-
-    # Authenticate the second user
-    login_response = authenticated_client.post(
-        "/token",
-        data={
-            "username": "seconduser",
-            "password": "secret456"
-        }
-    )
-
-    assert login_response.status_code == 200
-
-    second_user_token = f"Bearer {login_response.json()['access_token']}"
-
-    # Switch to the second user's token
+# Switch to the second user's token
     authenticated_client.headers.update({
-        "Authorization": second_user_token
-    })
+    "Authorization": second_user_token
+})
 
     # Try to delete the first user's task
     response = authenticated_client.delete(f"/tasks/{task_id}")
