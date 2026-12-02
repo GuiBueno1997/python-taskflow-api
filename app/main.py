@@ -9,8 +9,16 @@ from app.database import get_db
 
 from app.models import Task, User
 
-from app.schemas import TaskCreate, TaskUpdate, TaskResponse
-from app.schemas import UserCreate, UserResponse
+import jwt
+
+from app.schemas import (
+    TaskCreate,
+    TaskUpdate,
+    TaskResponse,
+    UserCreate,
+    UserResponse,
+    RefreshTokenRequest,
+)
 
 from app.security import get_password_hash, \
 verify_password, create_access_token, decode_access_token
@@ -60,6 +68,13 @@ def get_current_user(
 
     try:
         payload = decode_access_token(token)
+
+        if payload.get("type") != "access":
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token type",
+                headers={"WWW-Authenticate": "Bearer"}
+            )
         user_id = payload.get("sub")
 
         if user_id is None:
@@ -310,10 +325,63 @@ def login(
     # Generate JWT access token
     access_token = create_access_token(
         data={"sub": str(user.id)},
-        expires_delta=timedelta(minutes=30)
+        expires_delta=timedelta(minutes=15),
+        token_type="access"
+    )
+
+    # Generate JWT refresh token
+    refresh_token = create_access_token(
+        data={"sub": str(user.id)},
+        expires_delta=timedelta(days=7),
+        token_type="refresh"
     )
 
     return {
         "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer"
+    }
+
+
+@app.post("/refresh")
+def refresh_access_token(
+    token_data: RefreshTokenRequest,
+    db: Session = Depends(get_db)
+):
+    try:
+        payload = decode_access_token(token_data.refresh_token)
+
+        if payload.get("type") != "refresh":
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token type"
+            )
+
+        user_id = int(payload.get("sub"))
+
+    except (jwt.InvalidTokenError, TypeError, ValueError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid refresh token"
+        )
+
+    user = db.query(User).filter(
+        User.id == user_id
+    ).first()
+
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid refresh token"
+        )
+
+    new_access_token = create_access_token(
+        data={"sub": str(user.id)},
+        expires_delta=timedelta(minutes=15),
+        token_type="access"
+    )
+
+    return {
+        "access_token": new_access_token,
         "token_type": "bearer"
     }

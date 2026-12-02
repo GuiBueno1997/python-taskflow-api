@@ -1,5 +1,12 @@
+from datetime import timedelta
+
 from app.models import User
-from app.security import verify_password
+
+from app.security import (
+    verify_password,
+    decode_access_token,
+    create_access_token
+)
 
 def test_home(client):
     response = client.get("/")
@@ -533,6 +540,36 @@ def test_inactive_user_cannot_access_protected_route(client, db_session):
     assert response.status_code == 401
     assert response.json()["detail"] == "Could not validate credentials"
 
+
+def test_inactive_user_cannot_refresh_token(client, db_session):
+    client.post(
+        "/register",
+        json={
+            "username": "inactive_refresh_user",
+            "password": "secret123"
+        }
+    )
+
+    user = db_session.query(User).filter(
+        User.username == "inactive_refresh_user"
+    ).first()
+
+    user.is_active = False
+    db_session.commit()
+
+    refresh_token = create_access_token(
+        data={"sub": str(user.id)},
+        token_type="refresh"
+    )
+
+    response = client.post(
+        "/refresh",
+        json={"refresh_token": refresh_token}
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid refresh token"
+
 def test_login_with_incorrect_password(client):
     client.post(
         "/register",
@@ -858,3 +895,109 @@ def test_create_task_rejects_user_id_from_request(authenticated_client):
     tasks_response = authenticated_client.get("/tasks")
     assert tasks_response.status_code == 200
     assert tasks_response.json() == []
+
+def test_refresh_token_cannot_access_protected_endpoint(
+    authenticated_client
+):
+    login_response = authenticated_client.post(
+        "/token",
+        data={
+            "username": "testuser",
+            "password": "secret123"
+        }
+    )
+
+    assert login_response.status_code == 200
+
+    refresh_token = login_response.json()["refresh_token"]
+
+    authenticated_client.headers.update({
+        "Authorization": f"Bearer {refresh_token}"
+    })
+
+    response = authenticated_client.get("/tasks")
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid token type"
+
+
+def test_refresh_token_generates_new_access_token(authenticated_client):
+    login_response = authenticated_client.post(
+        "/token",
+        data={
+            "username": "testuser",
+            "password": "secret123"
+        }
+    )
+
+    refresh_token = login_response.json()["refresh_token"]
+
+    response = authenticated_client.post(
+        "/refresh",
+        json={"refresh_token": refresh_token}
+    )
+
+    assert response.status_code == 200
+
+    response_data = response.json()
+
+    assert "access_token" in response_data
+    assert response_data["token_type"] == "bearer"
+
+    new_access_token = response_data["access_token"]
+
+    payload = decode_access_token(new_access_token)
+
+    assert payload["type"] == "access"
+    assert payload["sub"] == "1"
+
+
+def test_access_token_cannot_be_used_to_refresh(authenticated_client):
+    login_response = authenticated_client.post(
+        "/token",
+        data={
+            "username": "testuser",
+            "password": "secret123"
+        }
+    )
+
+    access_token = login_response.json()["access_token"]
+
+    response = authenticated_client.post(
+        "/refresh",
+        json={"refresh_token": access_token}
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid token type"
+
+
+def test_refresh_rejects_invalid_token(authenticated_client):
+    response = authenticated_client.post(
+        "/refresh",
+        json={
+            "refresh_token": "invalid.token.value"
+        }
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid refresh token"
+
+
+def test_refresh_rejects_expired_token(authenticated_client):
+    expired_token = create_access_token(
+        data={"sub": "1"},
+        expires_delta=timedelta(seconds=-1),
+        token_type="refresh"
+    )
+
+    response = authenticated_client.post(
+        "/refresh",
+        json={
+            "refresh_token": expired_token
+        }
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid refresh token"
+

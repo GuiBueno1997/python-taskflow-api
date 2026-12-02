@@ -38,9 +38,9 @@ def verify_password(
 # Create JWT access token
 def create_access_token(
     data: dict,
-    expires_delta: timedelta | None = None
+    expires_delta: timedelta | None = None,
+    token_type: str = "access"
 ) -> str:
-
     to_encode = data.copy()
 
     if expires_delta:
@@ -48,7 +48,10 @@ def create_access_token(
     else:
         expire = datetime.now(timezone.utc) + timedelta(minutes=30)
 
-    to_encode.update({"exp": expire})
+    to_encode.update({
+        "exp": expire,
+        "type": token_type
+    })
 
     encoded_jwt = jwt.encode(
         to_encode,
@@ -57,7 +60,6 @@ def create_access_token(
     )
 
     return encoded_jwt
-
 
 # Decode and validate JWT access token
 def decode_access_token(token: str) -> dict:
