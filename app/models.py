@@ -1,4 +1,3 @@
-
 from sqlalchemy import Column, Integer, String, Boolean, ForeignKey
 from sqlalchemy.orm import relationship
 
@@ -16,6 +15,26 @@ class Task(Base):
     # Relationship with User
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     user = relationship("User", back_populates="tasks")
+
+    # Relationship with Subtask
+    subtasks = relationship(
+        "Subtask", back_populates="task", cascade="all, delete-orphan"
+    )
+
+
+# Subtask database model
+class Subtask(Base):
+    __tablename__ = "subtasks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String, nullable=False)
+    description = Column(String, nullable=True)
+    completed = Column(Boolean, default=False)
+
+    # Relationship with Task
+    task_id = Column(Integer, ForeignKey("tasks.id"), nullable=False, index=True)
+    task = relationship("Task", back_populates="subtasks")
+
 
 # User database model
 class User(Base):

@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, ConfigDict
 
 
@@ -26,6 +25,35 @@ class TaskResponse(BaseModel):
     title: str
     description: str | None = None
     completed: bool
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# Schema for creating a subtask
+class SubtaskCreate(BaseModel):
+    title: str
+    description: str | None = None
+    completed: bool = False
+
+    model_config = ConfigDict(extra="forbid")
+
+
+# Schema for partially updating a subtask
+class SubtaskUpdate(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    completed: bool | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
+# Schema for returning a subtask
+class SubtaskResponse(BaseModel):
+    id: int
+    title: str
+    description: str | None = None
+    completed: bool
+    task_id: int
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 
-from app.models import Task, User
+from app.models import Task, User, Subtask
 
 import jwt
 
@@ -17,6 +17,9 @@ from app.schemas import (
     TaskCreate,
     TaskUpdate,
     TaskResponse,
+    SubtaskCreate,
+    SubtaskUpdate,
+    SubtaskResponse,
     UserCreate,
     UserResponse,
     RefreshTokenRequest,
@@ -46,6 +49,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 @app.get("/")
 def home():
@@ -227,6 +231,80 @@ def get_tasks(
     return query.limit(limit).all()
 
 
+# Partially update a subtask
+@app.patch("/tasks/{task_id}/subtasks/{subtask_id}", response_model=SubtaskResponse)
+def update_subtask(
+    task_id: int,
+    subtask_id: int,
+    subtask_update: SubtaskUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # Verify that the task belongs to the authenticated user
+    task = (
+        db.query(Task)
+        .filter(Task.id == task_id, Task.user_id == current_user.id)
+        .first()
+    )
+
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    # Find the specific subtask
+    subtask = (
+        db.query(Subtask)
+        .filter(Subtask.id == subtask_id, Subtask.task_id == task_id)
+        .first()
+    )
+
+    if not subtask:
+        raise HTTPException(status_code=404, detail="Subtask not found")
+
+    # Get only the fields provided by the client
+    update_data = subtask_update.model_dump(exclude_unset=True)
+
+    # Apply the updates
+    for field, value in update_data.items():
+        setattr(subtask, field, value)
+
+    db.commit()
+    db.refresh(subtask)
+
+    return subtask
+
+
+# Delete a subtask
+@app.delete("/tasks/{task_id}/subtasks/{subtask_id}", status_code=204)
+def delete_subtask(
+    task_id: int,
+    subtask_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # Verify that the task belongs to the authenticated user
+    task = (
+        db.query(Task)
+        .filter(Task.id == task_id, Task.user_id == current_user.id)
+        .first()
+    )
+
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    # Find the specific subtask
+    subtask = (
+        db.query(Subtask)
+        .filter(Subtask.id == subtask_id, Subtask.task_id == task_id)
+        .first()
+    )
+
+    if not subtask:
+        raise HTTPException(status_code=404, detail="Subtask not found")
+
+    db.delete(subtask)
+    db.commit()
+
+
 # Get a specific task belonging to the authenticated user
 @app.get("/tasks/{task_id}", response_model=TaskResponse)
 def get_task(
@@ -246,24 +324,97 @@ def get_task(
     return task
 
 
-# Get subtasks from a specific task
-@app.get("/tasks/{task_id}/subtasks")
+# Create a subtask belonging to a task owned by the authenticated user
+@app.post("/tasks/{task_id}/subtasks", status_code=201, response_model=SubtaskResponse)
+def create_subtask(
+    task_id: int,
+    subtask: SubtaskCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # Find the task and verify ownership
+    task = (
+        db.query(Task)
+        .filter(Task.id == task_id, Task.user_id == current_user.id)
+        .first()
+    )
+
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    # Create the subtask linked to the task
+    new_subtask = Subtask(
+        title=subtask.title,
+        description=subtask.description,
+        completed=subtask.completed,
+        task_id=task.id,
+    )
+
+    db.add(new_subtask)
+    db.commit()
+    db.refresh(new_subtask)
+
+    return new_subtask
+
+
+# Get all subtasks belonging to a task
+@app.get("/tasks/{task_id}/subtasks", response_model=list[SubtaskResponse])
 def get_subtasks(
     task_id: int,
     completed: bool | None = None,
     limit: int = Query(default=10, gt=0, le=100),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    return {"task_id": task_id, "completed": completed, "limit": limit}
+    # Verify that the task belongs to the authenticated user
+    task = (
+        db.query(Task)
+        .filter(Task.id == task_id, Task.user_id == current_user.id)
+        .first()
+    )
+
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    # Find subtasks belonging to the task
+    query = db.query(Subtask).filter(Subtask.task_id == task_id)
+
+    # Apply completed filter when provided
+    if completed is not None:
+        query = query.filter(Subtask.completed == completed)
+
+    return query.limit(limit).all()
 
 
 # Get a specific subtask from a task
-@app.get("/tasks/{task_id}/subtasks/{subtask_id}")
-def get_subtask(task_id: int, subtask_id: int):
-    return {
-        "task_id": task_id,
-        "subtask_id": subtask_id,
-        "message": f"Subtask {subtask_id} for task {task_id} requested",
-    }
+@app.get("/tasks/{task_id}/subtasks/{subtask_id}", response_model=SubtaskResponse)
+def get_subtask(
+    task_id: int,
+    subtask_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # Verify that the task belongs to the authenticated user
+    task = (
+        db.query(Task)
+        .filter(Task.id == task_id, Task.user_id == current_user.id)
+        .first()
+    )
+
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    # Find the specific subtask inside the task
+    subtask = (
+        db.query(Subtask)
+        .filter(Subtask.id == subtask_id, Subtask.task_id == task_id)
+        .first()
+    )
+
+    if not subtask:
+        raise HTTPException(status_code=404, detail="Subtask not found")
+
+    return subtask
 
 
 # Register a new user
