@@ -14,6 +14,8 @@ jobs:
 
     env:
       DATABASE_URL: sqlite://
+      SECRET_KEY: test-secret-key-for-github-actions
+      ALGORITHM: HS256
 
     steps:
       - name: Checkout repository
