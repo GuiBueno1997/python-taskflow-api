@@ -232,25 +232,38 @@ select {
   border-top: 1px solid #334155;
 }
 
-.task-checkbox {
-  width: 20px;
-  height: 20px;
+/* Task and subtask checkboxes */
+.task-checkbox,
+.subtask-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
   border: 2px solid #64748b;
-  border-radius: 6px;
-  flex-shrink: 0;
+  border-radius: 5px;
+  background-color: transparent;
   cursor: pointer;
-  padding: 0;
-  font-family: inherit;
-  background: #273449;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
 }
 
-.task-checkbox.checked {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: white;
-  display: grid;
-  place-items: center;
+/* Checked state */
+.task-checkbox.checked,
+.subtask-checkbox:checked {
+  background-color: #3b82f6;
+  border-color: #3b82f6;
+}
+
+/* Check symbol */
+.task-checkbox.checked::after,
+.subtask-checkbox:checked::after {
+  content: "✓";
+  color: #ffffff;
   font-size: 12px;
+  font-weight: bold;
 }
 
 .task-info {
@@ -460,4 +473,118 @@ select {
 .task-delete-button:focus-visible {
   outline: 2px solid #ef6464;
   outline-offset: 3px;
+}
+/* Subtasks toggle button */
+.task-subtasks-toggle {
+  background-color: transparent;
+  color: #94a3b8;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 6px 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.task-subtasks-toggle:hover {
+  background-color: #1e293b;
+  color: #ffffff;
+  border-color: #64748b;
+}
+/* Subtask form */
+.subtask-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.subtask-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  background-color: #1e293b;
+  color: #ffffff;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  outline: none;
+}
+
+.subtask-form input:focus {
+  border-color: #64748b;
+}
+
+.subtask-form button {
+  padding: 8px 14px;
+  background-color: #334155;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background-color 0.2s ease;
+}
+
+.subtask-form button:hover {
+  background-color: #475569;
+}
+/* Subtask list */
+.subtask-list {
+  margin-top: 12px;
+  padding-left: 0;
+}
+
+/* Empty subtasks message */
+.subtask-list > :first-child {
+  margin-bottom: 12px;
+}
+/* Subtask items */
+.subtask-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  list-style: none;
+}
+
+.subtask-checkbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: #64748b;
+}
+
+.subtask-title {
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.subtask-title.completed {
+  text-decoration: line-through;
+  color: #64748b;
+}
+/* Subtask delete button */
+.subtask-delete {
+  padding: 5px 10px;
+  background-color: transparent;
+  color: #f87171;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-left: auto;
+}
+
+.subtask-delete:hover {
+  background-color: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.3);
+  color: #ef4444;
+}
+
+.subtask-delete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

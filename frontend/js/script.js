@@ -108,6 +108,46 @@ function updateDashboard() {
 
 // Handle checkbox clicks using event delegation
 taskList.addEventListener("click", async function (event) {
+  const deleteSubtaskButton = event.target.closest(".subtask-delete");
+
+  // Handle subtask deletion
+  if (deleteSubtaskButton && taskList.contains(deleteSubtaskButton)) {
+    const task = deleteSubtaskButton.closest(".task-item");
+    const taskId = task.dataset.id;
+    const subtaskId = deleteSubtaskButton.dataset.id;
+
+    const confirmed = confirm("Are you sure you want to delete this subtask?");
+
+    if (!confirmed) return;
+
+    deleteSubtaskButton.disabled = true;
+
+    try {
+      const response = await fetch(
+        `http://localhost:8000/tasks/${taskId}/subtasks/${subtaskId}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to delete subtask.");
+      }
+
+      deleteSubtaskButton.closest(".subtask-item").remove();
+
+      console.log("Subtask deleted successfully!");
+    } catch (error) {
+      console.error("Error deleting subtask:", error);
+      alert(error.message);
+      deleteSubtaskButton.disabled = false;
+    }
+
+    return;
+  }
   // Handle task deletion
   const deleteButton = event.target.closest(".task-delete-button");
 
@@ -142,6 +182,83 @@ taskList.addEventListener("click", async function (event) {
     } catch (error) {
       console.error("Error deleting task:", error);
       alert(error.message);
+    }
+
+    return;
+  }
+  // Handle subtasks toggle
+  const subtasksButton = event.target.closest(".task-subtasks-toggle");
+
+  if (subtasksButton && taskList.contains(subtasksButton)) {
+    const task = subtasksButton.closest(".task-item");
+    const taskId = task.dataset.id;
+
+    const subtasksList = task.querySelector(".subtask-list");
+
+    // Expand or collapse subtasks
+    subtasksList.hidden = !subtasksList.hidden;
+
+    // Load subtasks only once
+    if (!subtasksList.hidden && !subtasksList.dataset.loaded) {
+      try {
+        const response = await fetch(
+          `http://localhost:8000/tasks/${taskId}/subtasks`,
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          },
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to load subtasks.");
+        }
+
+        const subtasks = await response.json();
+
+        if (subtasks.length === 0) {
+          const emptyMessage = document.createElement("p");
+
+          emptyMessage.classList.add("subtask-empty-message");
+          emptyMessage.textContent = "No subtasks yet.";
+
+          subtasksList.appendChild(emptyMessage);
+        } else {
+          const list = document.createElement("ul");
+
+          subtasks.forEach(function (subtaskData) {
+            const item = createSubtaskElement(subtaskData);
+
+            list.appendChild(item);
+          });
+
+          subtasksList.appendChild(list);
+        }
+        // Create subtask form
+        const subtaskForm = document.createElement("form");
+        subtaskForm.classList.add("subtask-form");
+
+        const subtaskInput = document.createElement("input");
+        subtaskInput.type = "text";
+        subtaskInput.name = "title";
+        subtaskInput.placeholder = "Enter a subtask...";
+        subtaskInput.required = true;
+
+        const addSubtaskButton = document.createElement("button");
+        addSubtaskButton.type = "submit";
+        addSubtaskButton.textContent = "Add";
+
+        subtaskForm.appendChild(subtaskInput);
+        subtaskForm.appendChild(addSubtaskButton);
+
+        subtasksList.appendChild(subtaskForm);
+        subtasksList.dataset.loaded = "true";
+
+        console.log("Subtasks loaded successfully!");
+      } catch (error) {
+        console.error("Error loading subtasks:", error);
+        subtasksList.textContent = "Failed to load subtasks.";
+      }
     }
 
     return;
@@ -183,7 +300,7 @@ taskList.addEventListener("click", async function (event) {
 
     checkbox.classList.toggle("checked", newCompletedStatus);
 
-    checkbox.textContent = newCompletedStatus ? "✓" : "";
+    checkbox.textContent = "";
 
     checkbox.setAttribute(
       "aria-label",
@@ -206,7 +323,84 @@ taskList.addEventListener("click", async function (event) {
     alert(error.message);
   }
 });
+// Handle subtask form submission
+taskList.addEventListener("submit", async function (event) {
+  const subtaskForm = event.target.closest(".subtask-form");
 
+  if (!subtaskForm || !taskList.contains(subtaskForm)) {
+    return;
+  }
+
+  event.preventDefault();
+
+  const task = subtaskForm.closest(".task-item");
+  const taskId = task.dataset.id;
+
+  const title = subtaskForm.elements.title.value.trim();
+
+  if (!title) {
+    return;
+  }
+
+  const addButton = subtaskForm.querySelector('button[type="submit"]');
+
+  addButton.disabled = true;
+
+  try {
+    const response = await fetch(
+      `http://localhost:8000/tasks/${taskId}/subtasks`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          title: title,
+        }),
+      },
+    );
+
+    const subtaskData = await response.json();
+
+    if (!response.ok) {
+      throw new Error(subtaskData.detail || "Failed to create subtask.");
+    }
+
+    const subtasksContainer = subtaskForm.parentElement;
+
+    // Remove empty message
+    const emptyMessage = subtasksContainer.querySelector(
+      ".subtask-empty-message",
+    );
+
+    if (emptyMessage) {
+      emptyMessage.remove();
+    }
+
+    // Find or create subtasks list
+    let list = subtasksContainer.querySelector("ul");
+
+    if (!list) {
+      list = document.createElement("ul");
+      subtasksContainer.insertBefore(list, subtaskForm);
+    }
+
+    // Create new subtask element
+    const item = createSubtaskElement(subtaskData);
+
+    list.appendChild(item);
+
+    subtaskForm.reset();
+
+    console.log("Subtask created successfully!");
+  } catch (error) {
+    console.error("Error creating subtask:", error);
+    alert(error.message);
+  } finally {
+    addButton.disabled = false;
+  }
+});
 // Open modal
 createTaskButton.addEventListener("click", function () {
   createTaskModal.showModal();
@@ -223,7 +417,38 @@ cancelTaskButton.addEventListener("click", function () {
   createTaskModal.close();
   createTaskForm.reset();
 });
+// Create a subtask element
+function createSubtaskElement(subtaskData) {
+  const item = document.createElement("li");
+  item.classList.add("subtask-item");
 
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.classList.add("subtask-checkbox");
+
+  checkbox.checked = subtaskData.completed;
+  checkbox.dataset.id = subtaskData.id;
+
+  const title = document.createElement("span");
+  title.classList.add("subtask-title");
+  title.textContent = subtaskData.title;
+
+  if (subtaskData.completed) {
+    title.classList.add("completed");
+  }
+
+  const deleteButton = document.createElement("button");
+  deleteButton.type = "button";
+  deleteButton.classList.add("subtask-delete");
+  deleteButton.textContent = "Delete";
+  deleteButton.dataset.id = subtaskData.id;
+
+  item.appendChild(checkbox);
+  item.appendChild(title);
+  item.appendChild(deleteButton);
+
+  return item;
+}
 // Create a task element from API data
 function createTaskElement(taskData) {
   const task = document.createElement("article");
@@ -242,7 +467,6 @@ function createTaskElement(taskData) {
 
   if (taskData.completed) {
     checkbox.classList.add("checked");
-    checkbox.textContent = "✓";
   }
 
   checkbox.setAttribute(
@@ -267,6 +491,23 @@ function createTaskElement(taskData) {
 
   taskInfo.appendChild(taskTitle);
   taskInfo.appendChild(taskDescription);
+
+  // Create subtasks button
+  const subtasksButton = document.createElement("button");
+
+  subtasksButton.type = "button";
+  subtasksButton.classList.add("task-subtasks-toggle");
+  subtasksButton.textContent = "Subtasks";
+
+  // Create subtasks container
+  const subtasksList = document.createElement("div");
+
+  subtasksList.classList.add("subtask-list");
+  subtasksList.hidden = true;
+
+  // Add subtasks elements to task info
+  taskInfo.appendChild(subtasksButton);
+  taskInfo.appendChild(subtasksList);
 
   // Create delete button
   const deleteButton = document.createElement("button");
