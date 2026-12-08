@@ -1,175 +1,272 @@
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TaskFlow | Dashboard</title>
 
-  <title>TaskFlow | Dashboard</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
 
-  <link rel="stylesheet" href="css/style.css" />
-</head>
-
-<body>
-  <div class="app-container">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-icon">✓</span>
-        <h2>TaskFlow</h2>
-      </div>
-
-      <nav class="navigation">
-        <span class="nav-label">MENU</span>
-
-        <a href="#" class="nav-link active"> <span>▦</span> Dashboard </a>
-
-        <a href="#" class="nav-link"> <span>☑</span> My Tasks </a>
-
-        <a href="#" class="nav-link"> <span>✓</span> Completed </a>
-
-        <span class="nav-label">PREFERENCES</span>
-
-        <a href="#" class="nav-link"> <span>⚙</span> Settings </a>
-      </nav>
-
-      <div class="sidebar-footer">
-        <div class="user-avatar">GB</div>
-        <div>
-          <strong>Gui Bueno</strong>
-          <small>Free Account</small>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Main content -->
-    <main class="main-content">
-      <!-- Header -->
-      <header class="topbar">
-        <div>
-          <h1>Dashboard</h1>
-          <p>Welcome back! Here's your productivity overview.</p>
+  <body>
+    <div class="app-container">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-icon">✓</span>
+          <h2>TaskFlow</h2>
         </div>
 
-        <button class="primary-button" id="createTaskButton">
-          + Create Task
-        </button>
-      </header>
+        <nav class="navigation">
+          <span class="nav-label">MENU</span>
 
-      <!-- Statistics -->
-      <section class="stats-grid">
-        <article class="stat-card">
-          <span class="stat-label">Total Tasks</span>
-          <h2 id="totalTasks">12</h2>
-          <small>All your tasks</small>
-        </article>
+          <a href="#" class="nav-link active"> <span>▦</span> Dashboard </a>
 
-        <article class="stat-card">
-          <span class="stat-label">Pending</span>
-          <h2 id="pendingTasks">5</h2>
-          <small>Tasks to complete</small>
-        </article>
+          <a href="#" class="nav-link"> <span>☑</span> My Tasks </a>
 
-        <article class="stat-card">
-          <span class="stat-label">Completed</span>
-          <h2 id="completedTasks">7</h2>
-          <small>Great progress!</small>
-        </article>
+          <a href="#" class="nav-link"> <span>✓</span> Completed </a>
 
-        <article class="stat-card">
-          <span class="stat-label">Productivity</span>
-          <h2 id="productivity">58%</h2>
-          <small>Completion rate</small>
-        </article>
-      </section>
+          <span class="nav-label">PREFERENCES</span>
 
-      <!-- Tasks section -->
-      <section class="tasks-section">
-        <div class="section-header">
+          <a href="#" class="nav-link"> <span>⚙</span> Settings </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="user-avatar">GB</div>
           <div>
-            <h2>My Tasks</h2>
-            <p>Manage and track your activities.</p>
+            <strong>Gui Bueno</strong>
+            <small>Free Account</small>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main content -->
+      <main class="main-content">
+        <!-- Header -->
+        <header class="topbar">
+          <div>
+            <h1>Dashboard</h1>
+            <p>Welcome back! Here's your productivity overview.</p>
           </div>
 
-          <select id="taskFilter">
-            <option value="all">All Tasks</option>
-            <option value="pending">Pending</option>
-            <option value="completed">Completed</option>
-          </select>
+          <button class="primary-button" id="createTaskButton">
+            + Create Task
+          </button>
+        </header>
+
+        <!-- Statistics -->
+        <section class="stats-grid">
+          <article class="stat-card">
+            <span class="stat-label">Total Tasks</span>
+            <h2 id="totalTasks">12</h2>
+            <small>All your tasks</small>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Pending</span>
+            <h2 id="pendingTasks">5</h2>
+            <small>Tasks to complete</small>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Completed</span>
+            <h2 id="completedTasks">7</h2>
+            <small>Great progress!</small>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Productivity</span>
+            <h2 id="productivity">58%</h2>
+            <small>Completion rate</small>
+          </article>
+        </section>
+
+        <!-- Tasks section -->
+        <section class="tasks-section">
+          <div class="section-header">
+            <div>
+              <h2>My Tasks</h2>
+              <p>Manage and track your activities.</p>
+            </div>
+
+            <select id="taskFilter">
+              <option value="all">All Tasks</option>
+              <option value="pending">Pending</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+
+          <div class="task-list" id="taskList"></div>
+        </section>
+      </main>
+
+      <!-- Login Modal -->
+      <dialog id="loginModal" class="task-modal">
+        <div class="modal-header">
+          <div>
+            <h2>Welcome to TaskFlow</h2>
+            <p>Sign in to access your tasks.</p>
+          </div>
         </div>
 
-        <div class="task-list" id="taskList"></div>
-      </section>
-    </main>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input
+              type="text"
+              id="username"
+              name="username"
+              placeholder="Enter your username"
+              autocomplete="username"
+              required
+            />
+          </div>
 
-    <!-- Login Modal -->
-    <dialog id="loginModal" class="task-modal">
-      <div class="modal-header">
-        <div>
-          <h2>Welcome to TaskFlow</h2>
-          <p>Sign in to access your tasks.</p>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <p id="loginError" role="alert" aria-live="polite"></p>
+
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="secondary-button"
+              id="showRegisterButton"
+            >
+              Create account
+            </button>
+
+            <button type="submit" class="primary-button">Login</button>
+          </div>
+        </form>
+      </dialog>
+      <!-- Register Modal -->
+      <dialog id="registerModal" class="task-modal">
+        <div class="modal-header">
+          <div>
+            <h2>Create your account</h2>
+            <p>Sign up to start managing your tasks.</p>
+          </div>
         </div>
-      </div>
 
-      <form id="loginForm">
-        <div class="form-group">
-          <label for="username">Username</label>
-          <input type="text" id="username" name="username" placeholder="Enter your username" autocomplete="username"
-            required />
-        </div>
+        <form id="registerForm">
+          <div class="form-group">
+            <label for="registerUsername">Username</label>
+            <input
+              type="text"
+              id="registerUsername"
+              name="username"
+              placeholder="Choose a username"
+              autocomplete="username"
+              required
+            />
+          </div>
 
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input type="password" id="password" name="password" placeholder="Enter your password"
-            autocomplete="current-password" required />
-        </div>
+          <div class="form-group">
+            <label for="registerPassword">Password</label>
+            <input
+              type="password"
+              id="registerPassword"
+              name="password"
+              placeholder="Create a password"
+              autocomplete="new-password"
+              required
+            />
+          </div>
 
-        <p id="loginError" role="alert" aria-live="polite"></p>
+          <div class="form-group">
+            <label for="confirmPassword">Confirm password</label>
+            <input
+              type="password"
+              id="confirmPassword"
+              name="confirmPassword"
+              placeholder="Confirm your password"
+              autocomplete="new-password"
+              required
+            />
+          </div>
 
-        <div class="modal-actions">
-          <button type="submit" class="primary-button">
-            Login
+          <p id="registerError" role="alert" aria-live="polite"></p>
+
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="secondary-button"
+              id="backToLoginButton"
+            >
+              Back to Login
+            </button>
+
+            <button type="submit" class="primary-button">Register</button>
+          </div>
+        </form>
+      </dialog>
+      <!-- Create Task Modal -->
+      <dialog id="createTaskModal" class="task-modal">
+        <div class="modal-header">
+          <div>
+            <h2>Create a new task</h2>
+            <p>Add a new activity to your task list.</p>
+          </div>
+
+          <button
+            type="button"
+            class="close-modal"
+            id="closeTaskModal"
+            aria-label="Close modal"
+          >
+            &times;
           </button>
         </div>
-      </form>
-    </dialog>
 
-    <!-- Create Task Modal -->
-    <dialog id="createTaskModal" class="task-modal">
-      <div class="modal-header">
-        <div>
-          <h2>Create a new task</h2>
-          <p>Add a new activity to your task list.</p>
-        </div>
+        <form id="createTaskForm">
+          <div class="form-group">
+            <label for="taskTitle">Title</label>
+            <input
+              type="text"
+              id="taskTitle"
+              name="title"
+              placeholder="Enter task title"
+              required
+              maxlength="100"
+            />
+          </div>
 
-        <button type="button" class="close-modal" id="closeTaskModal" aria-label="Close modal">
-          &times;
-        </button>
-      </div>
+          <div class="form-group">
+            <label for="taskDescription">Description</label>
+            <textarea
+              id="taskDescription"
+              name="description"
+              placeholder="Describe your task"
+              rows="4"
+            ></textarea>
+          </div>
 
-      <form id="createTaskForm">
-        <div class="form-group">
-          <label for="taskTitle">Title</label>
-          <input type="text" id="taskTitle" name="title" placeholder="Enter task title" required maxlength="100" />
-        </div>
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="secondary-button"
+              id="cancelTaskButton"
+            >
+              Cancel
+            </button>
 
-        <div class="form-group">
-          <label for="taskDescription">Description</label>
-          <textarea id="taskDescription" name="description" placeholder="Describe your task" rows="4"></textarea>
-        </div>
+            <button type="submit" class="primary-button">Create Task</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
 
-        <div class="modal-actions">
-          <button type="button" class="secondary-button" id="cancelTaskButton">
-            Cancel
-          </button>
-
-          <button type="submit" class="primary-button">Create Task</button>
-        </div>
-      </form>
-    </dialog>
-  </div>
-
-  <script src="js/script.js"></script>
-</body>
-
+    <script src="js/script.js"></script>
+  </body>
 </html>

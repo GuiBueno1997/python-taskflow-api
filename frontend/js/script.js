@@ -7,6 +7,27 @@ const loginModal = document.getElementById("loginModal");
 const loginForm = document.getElementById("loginForm");
 const loginError = document.getElementById("loginError");
 
+// Register elements
+const registerModal = document.getElementById("registerModal");
+const registerForm = document.getElementById("registerForm");
+const registerError = document.getElementById("registerError");
+
+const showRegisterButton = document.getElementById("showRegisterButton");
+const backToLoginButton = document.getElementById("backToLoginButton");
+// Open register modal
+showRegisterButton.addEventListener("click", function () {
+  loginModal.close();
+  registerError.textContent = "";
+  registerModal.showModal();
+});
+
+// Return to login modal
+backToLoginButton.addEventListener("click", function () {
+  registerModal.close();
+  registerForm.reset();
+  registerError.textContent = "";
+  loginModal.showModal();
+});
 // Authentication
 let accessToken = null;
 
@@ -55,6 +76,51 @@ loginForm.addEventListener("submit", async function (event) {
   const password = loginForm.elements.password.value;
 
   await login(username, password);
+});
+// Register new user
+registerForm.addEventListener("submit", async function (event) {
+  event.preventDefault();
+
+  const username = registerForm.elements.username.value.trim();
+  const password = registerForm.elements.password.value;
+  const confirmPassword = registerForm.elements.confirmPassword.value;
+
+  registerError.textContent = "";
+
+  // Validate password confirmation
+  if (password !== confirmPassword) {
+    registerError.textContent = "Passwords do not match.";
+    return;
+  }
+
+  try {
+    const response = await fetch("http://localhost:8000/register", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        username: username,
+        password: password,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Failed to create account.");
+    }
+
+    // Return to login after successful registration
+    registerForm.reset();
+    registerModal.close();
+    loginModal.showModal();
+
+    loginForm.elements.username.value = username;
+    loginError.textContent = "Account created successfully. Please log in.";
+  } catch (error) {
+    registerError.textContent = error.message;
+  }
 });
 
 // Get modal elements
